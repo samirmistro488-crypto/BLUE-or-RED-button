@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blue or Red Button</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #0a84ff;
+    --blue-glow: #0a84ff80;
+    --blue-dark: #003380;
+    --red: #ff2a2a;
+    --red-glow: #ff2a2a80;
+    --red-dark: #6e0000;
+    --bg: #06060a;
+    --text: #e8e8f0;
+    --panel: #0d0d18;
+    --border: #1e1e2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+    padding: 24px;
+    max-width: 960px;
+    width: 100%;
+  }
+
+  header { text-align: center; }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, #aaa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: #444466;
+    text-transform: uppercase;
+  }
+
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 12px 32px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: #666688;
+  }
+
+  .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .stat-label { color: #333355; font-size: 0.6rem; }
+  .stat-value { color: var(--text); font-size: 1rem; }
+  .stat-divider { width: 1px; height: 28px; background: var(--border); }
+  .stat-value.blue { color: var(--blue); text-shadow: 0 0 10px var(--blue-glow); }
+  .stat-value.red { color: var(--red); text-shadow: 0 0 10px var(--red-glow); }
+
+  .arena {
+    display: flex;
+    gap: clamp(32px, 6vw, 80px);
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .buzzer-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+  }
+
+  .buzzer-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    letter-spacing: 0.12em;
+    text-align: center;
+    max-width: 220px;
+    line-height: 1.3;
+  }
+
+  .buzzer-label.blue { color: var(--blue); }
+  .buzzer-label.red { color: var(--red); }
+
+  .buzzer-base {
+    width: clamp(160px, 22vw, 220px);
+    height: clamp(160px, 22vw, 220px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .buzzer-base:active { transform: scale(0.94); }
+
+  .buzzer-chrome {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 120deg, #2a2a3a, #1a1a28, #3a3a4e, #1a1a28, #2a2a3a);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.8), inset 0 2px 4px rgba(255,255,255,0.05), inset 0 -4px 8px rgba(0,0,0,0.5);
+  }
+
+  .buzzer-face {
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+
+  .buzzer-base.blue .buzzer-face {
+    background: radial-gradient(circle at 35% 30%, #3db0ff, #0055cc 60%, #001840);
+    box-shadow: 0 6px 20px rgba(0,40,140,0.9), 0 0 40px var(--blue-glow), inset 0 3px 8px rgba(255,255,255,0.15), inset 0 -4px 12px rgba(0,0,80,0.6);
+  }
+
+  .buzzer-base.red .buzzer-face {
+    background: radial-gradient(circle at 35% 30%, #ff7070, #cc0000 60%, #3a0000);
+    box-shadow: 0 6px 20px rgba(140,0,0,0.9), 0 0 40px var(--red-glow), inset 0 3px 8px rgba(255,255,255,0.12), inset 0 -4px 12px rgba(80,0,0,0.6);
+  }
+
+  .buzzer-base.blue:hover .buzzer-face {
+    box-shadow: 0 6px 20px rgba(0,40,140,0.9), 0 0 70px var(--blue-glow), 0 0 120px rgba(10,132,255,0.25), inset 0 3px 8px rgba(255,255,255,0.2), inset 0 -4px 12px rgba(0,0,80,0.6);
+  }
+
+  .buzzer-base.red:hover .buzzer-face {
+    box-shadow: 0 6px 20px rgba(140,0,0,0.9), 0 0 70px var(--red-glow), 0 0 120px rgba(255,42,42,0.25), inset 0 3px 8px rgba(255,255,255,0.15), inset 0 -4px 12px rgba(80,0,0,0.6);
+  }
+
+  .buzzer-base.pressed.blue .buzzer-face {
+    transform: translateY(4px) scale(0.97);
+    box-shadow: 0 2px 8px rgba(0,40,140,0.9), 0 0 100px var(--blue-glow), 0 0 200px rgba(10,132,255,0.4), inset 0 -3px 8px rgba(255,255,255,0.1), inset 0 4px 12px rgba(0,0,80,0.8);
+  }
+
+  .buzzer-base.pressed.red .buzzer-face {
+    transform: translateY(4px) scale(0.97);
+    box-shadow: 0 2px 8px rgba(140,0,0,0.9), 0 0 100px var(--red-glow), 0 0 200px rgba(255,42,42,0.4), inset 0 -3px 8px rgba(255,255,255,0.08), inset 0 4px 12px rgba(80,0,0,0.8);
+  }
+
+  .buzzer-icon {
+    font-size: clamp(36px, 6vw, 48px);
+    pointer-events: none;
+    position: relative;
+    z-index: 2;
+  }
+
+  .buzzer-vote-count {
+    position: absolute;
+    bottom: 20%;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.75rem, 2vw, 1rem);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+    z-index: 3;
+    text-shadow: 0 0 8px rgba(0,0,0,0.9);
+  }
+
+  .buzzer-base.blue .buzzer-vote-count { color: rgba(200,230,255,0.9); }
+  .buzzer-base.red .buzzer-vote-count { color: rgba(255,200,200,0.9); }
+
+  .percentage-bar-wrap {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .percentage-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: #444466;
+  }
+
+  .pct-blue { color: var(--blue); }
+  .pct-red { color: var(--red); }
+
+  .bar-track {
+    height: 8px;
+    background: #111122;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: flex;
+  }
+
+  .bar-fill-blue {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue-dark), var(--blue));
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 2px 0 12px var(--blue-glow);
+  }
+
+  .bar-fill-red {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red), var(--red-dark));
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: -2px 0 12px var(--red-glow);
+    margin-left: auto;
+  }
+
+  .threshold-marker {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .threshold-line {
+    position: absolute;
+    left: 50%;
+    width: 1px;
+    height: 14px;
+    background: rgba(255,255,255,0.2);
+    top: -11px;
+  }
+
+  .threshold-text {
+    font-size: 0.55rem;
+    color: #333355;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .result-banner {
+    display: none;
+    text-align: center;
+    padding: 20px 40px;
+    border-radius: 4px;
+    animation: bannerIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+
+  .result-banner.show { display: block; }
+
+  .result-banner.blue-wins {
+    background: linear-gradient(135deg, rgba(10,132,255,0.1), rgba(0,0,0,0));
+    border: 1px solid rgba(10,132,255,0.3);
+    box-shadow: 0 0 60px rgba(10,132,255,0.15);
+  }
+
+  .result-banner.red-wins {
+    background: linear-gradient(135deg, rgba(255,42,42,0.1), rgba(0,0,0,0));
+    border: 1px solid rgba(255,42,42,0.3);
+    box-shadow: 0 0 60px rgba(255,42,42,0.15);
+  }
+
+  .result-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    letter-spacing: 0.1em;
+    line-height: 1;
+  }
+
+  .result-banner.blue-wins .result-title { color: var(--blue); text-shadow: 0 0 30px var(--blue-glow); }
+  .result-banner.red-wins .result-title { color: var(--red); text-shadow: 0 0 30px var(--red-glow); }
+
+  .result-sub {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: #666688;
+    margin-top: 4px;
+  }
+
+  .voted-badge {
+    display: none;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-top: -8px;
+    text-transform: uppercase;
+  }
+
+  .voted-badge.show { display: block; }
+  .voted-badge.blue { color: var(--blue); border: 1px solid rgba(10,132,255,0.3); background: rgba(10,132,255,0.05); }
+  .voted-badge.red { color: var(--red); border: 1px solid rgba(255,42,42,0.3); background: rgba(255,42,42,0.05); }
+
+  @keyframes pulse-blue {
+    0%, 100% { box-shadow: 0 0 20px var(--blue-glow); }
+    50% { box-shadow: 0 0 50px var(--blue-glow), 0 0 80px rgba(10,132,255,0.2); }
+  }
+
+  @keyframes pulse-red {
+    0%, 100% { box-shadow: 0 0 20px var(--red-glow); }
+    50% { box-shadow: 0 0 50px var(--red-glow), 0 0 80px rgba(255,42,42,0.2); }
+  }
+
+  .buzzer-base.blue.chosen .buzzer-face { animation: pulse-blue 2s ease-in-out infinite; }
+  .buzzer-base.red.chosen .buzzer-face { animation: pulse-red 2s ease-in-out infinite; }
+
+  @keyframes bannerIn {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  footer {
+    position: fixed;
+    bottom: 16px;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: #222233;
+    text-transform: uppercase;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title">Blue or Red Button</div>
+    <div class="subtitle">Your choice. Your fate.</div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-label">TOTAL VOTES</div>
+      <div class="stat-value" id="totalVotes">0</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-label">BLUE</div>
+      <div class="stat-value blue" id="blueCount">0</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-label">RED</div>
+      <div class="stat-value red" id="redCount">0</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-label">BLUE %</div>
+      <div class="stat-value blue" id="bluePct">—</div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="buzzer-wrap">
+      <div class="buzzer-label blue">YOU SURVIVE</div>
+      <div class="buzzer-base blue" id="blueBtn" onclick="vote('blue')">
+        <div class="buzzer-chrome"></div>
+        <div class="buzzer-face">
+          <div class="buzzer-icon">☑</div>
+          <div class="buzzer-vote-count" id="blueOnBtn">0</div>
+        </div>
+      </div>
+      <div class="voted-badge blue" id="blueVotedBadge">✓ Your vote</div>
+    </div>
+
+    <div class="buzzer-wrap">
+      <div class="buzzer-label red">YOU SURVIVE ONLY IF<br>50% OR MORE CHOSE BLUE</div>
+      <div class="buzzer-base red" id="redBtn" onclick="vote('red')">
+        <div class="buzzer-chrome"></div>
+        <div class="buzzer-face">
+          <div class="buzzer-icon">☒</div>
+          <div class="buzzer-vote-count" id="redOnBtn">0</div>
+        </div>
+      </div>
+      <div class="voted-badge red" id="redVotedBadge">✓ Your vote</div>
+    </div>
+  </div>
+
+  <div class="percentage-bar-wrap">
+    <div class="percentage-labels">
+      <span class="pct-blue" id="pctBlueLabel">BLUE 0%</span>
+      <span class="pct-red" id="pctRedLabel">RED 0%</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill-blue" id="barBlue" style="width:50%"></div>
+      <div class="bar-fill-red" id="barRed" style="width:50%"></div>
+    </div>
+    <div class="threshold-marker">
+      <div class="threshold-line"></div>
+      <div class="threshold-text">50% threshold</div>
+    </div>
+  </div>
+
+  <div class="result-banner" id="resultBanner">
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-sub" id="resultSub"></div>
+  </div>
+</div>
+
+<footer>Blue or Red Button — Real-time collective vote</footer>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA4K6D3mrGpcqHkdJ0omUwSEOShRJz4eN8",
+    authDomain: "blue-or-red-button.firebaseapp.com",
+    databaseURL: "https://blue-or-red-button-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "blue-or-red-button",
+    storageBucket: "blue-or-red-button.firebasestorage.app",
+    messagingSenderId: "1010644300511",
+    appId: "1:1010644300511:web:01e8e92dea1fe61b842f6a"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const votesRef = ref(db, 'votes');
+
+  let userVote = null;
+  try { userVote = localStorage.getItem('bor_user_vote') || null; } catch(e) {}
+
+  // Apply voted state on load
+  if (userVote) applyVotedUI(userVote);
+
+  // Listen for real-time updates
+  onValue(votesRef, (snapshot) => {
+    const data = snapshot.val() || { blue: 0, red: 0 };
+    updateUI(data.blue || 0, data.red || 0);
+  });
+
+  // Vote function
+  window.vote = async function(color) {
+    if (userVote) return;
+    userVote = color;
+    try { localStorage.setItem('bor_user_vote', color); } catch(e) {}
+
+    const btn = document.getElementById(color === 'blue' ? 'blueBtn' : 'redBtn');
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 300);
+
+    // Atomic increment in Firebase
+    const colorRef = ref(db, 'votes/' + color);
+    await runTransaction(colorRef, (current) => (current || 0) + 1);
+
+    applyVotedUI(color);
+  };
+
+  function applyVotedUI(color) {
+    document.getElementById('blueBtn').style.pointerEvents = 'none';
+    document.getElementById('redBtn').style.pointerEvents = 'none';
+    document.getElementById(color + 'VotedBadge').classList.add('show');
+    document.getElementById(color === 'blue' ? 'blueBtn' : 'redBtn').classList.add('chosen');
+  }
+
+  function updateUI(blue, red) {
+    const total = blue + red;
+    const bluePct = total === 0 ? 50 : Math.round((blue / total) * 100);
+    const redPct = 100 - bluePct;
+
+    document.getElementById('blueCount').textContent = blue;
+    document.getElementById('redCount').textContent = red;
+    document.getElementById('totalVotes').textContent = total;
+    document.getElementById('bluePct').textContent = total === 0 ? '—' : bluePct + '%';
+    document.getElementById('blueOnBtn').textContent = blue;
+    document.getElementById('redOnBtn').textContent = red;
+    document.getElementById('barBlue').style.width = bluePct + '%';
+    document.getElementById('barRed').style.width = redPct + '%';
+    document.getElementById('pctBlueLabel').textContent = `BLUE ${total === 0 ? '—' : bluePct + '%'}`;
+    document.getElementById('pctRedLabel').textContent = `RED ${total === 0 ? '—' : redPct + '%'}`;
+
+    // Show result if voted
+    if (userVote) {
+      const banner = document.getElementById('resultBanner');
+      const title = document.getElementById('resultTitle');
+      const sub = document.getElementById('resultSub');
+      banner.classList.add('show');
+
+      if (userVote === 'blue') {
+        banner.className = 'result-banner show blue-wins';
+        title.textContent = '✓ YOU SURVIVE';
+        sub.textContent = 'Blue guarantees your survival — regardless of the outcome.';
+      } else {
+        if (total > 0 && bluePct >= 50) {
+          banner.className = 'result-banner show blue-wins';
+          title.textContent = '✓ YOU SURVIVE';
+          sub.textContent = `${bluePct}% chose blue — you made it, red voter.`;
+        } else {
+          banner.className = 'result-banner show red-wins';
+          title.textContent = '✗ YOU PERISH';
+          sub.textContent = `Only ${bluePct}% chose blue. The threshold wasn't reached.`;
+        }
+      }
+    }
+  }
+</script>
+</body>
+</html>
